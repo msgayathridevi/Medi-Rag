@@ -35,6 +35,18 @@ The first run downloads the embedding, reranker and NLI models from Hugging Face
 
 Bot commands: `/start`, `/help`, `/ask`, `/sources` (exact quoted text), `/clear`.
 
+## Patient records
+
+`data/emr/patients.json` holds 28 **synthetic** patients. A question containing an MRN is answered by copying fields from that one record, with no search and no LLM. In Telegram, only IDs listed in `RECORD_USERS` in `.env` can read them (send `/whoami` to get yours). `cli.py` allows access.
+
+Do not put real patient data in this project: messages pass through Telegram, and there is no encryption, audit log or consent handling.
+
+## Versions and reports
+
+```bash
+python -m eval.report       # all versions, writes test/reports/ and performance_report.pdf
+```
+
 ## Testing
 
 ```bash

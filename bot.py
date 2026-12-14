@@ -18,11 +18,13 @@ MAX_QUESTION = 500
 TELEGRAM_LIMIT = 4096
 
 HELP = (
-    "Ask me about diabetes, high blood pressure, asthma, common medicines, first aid or the sample clinic.\n\n"
+    "Ask me about common conditions across hospital departments, medicines, first aid or the sample clinic.\n"
+    "Authorised staff can also ask about synthetic patient records, e.g. \"allergies of MRN1001\".\n\n"
     "Just type your question, or use:\n"
     "/ask <question> - ask something\n"
     "/sources - show the exact source text behind my last answer\n"
     "/clear - forget our conversation\n"
+    "/whoami - show your Telegram ID (needed for record access)\n"
     "/help - show this help\n\n"
     "I answer only from my documents and cite them. If they don't cover it, I say so.\n"
     f"In an emergency call {config.EMERGENCY_NUMBER}."
@@ -45,7 +47,8 @@ async def answer(update: Update, context: ContextTypes.DEFAULT_TYPE, question: s
     try:
         await update.message.chat.send_action(ChatAction.TYPING)
         # Models are blocking; a thread keeps the bot responsive. user_data lives in memory only.
-        result = await asyncio.to_thread(ask, question, context.user_data.get("previous", ""))
+        allowed = update.effective_user.id in config.RECORD_USERS
+        result = await asyncio.to_thread(ask, question, context.user_data.get("previous", ""), allowed)
         context.user_data["previous"] = result.get("query", context.user_data.get("previous", ""))
         context.user_data["citations"] = result.get("citations", [])
         # Questions are health data, so only the outcome is logged.
@@ -85,6 +88,10 @@ async def clear(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Conversation cleared.")
 
 
+async def whoami(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(f"Your Telegram ID is {update.effective_user.id}")
+
+
 async def unknown(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("I don't recognize that command. Use /help.")
 
@@ -106,7 +113,7 @@ def main():
     models.warm_up()
     app = ApplicationBuilder().token(token).build()
     for command, handler in [("start", start), ("help", help_cmd), ("ask", ask_cmd),
-                             ("sources", sources), ("clear", clear)]:
+                             ("sources", sources), ("clear", clear), ("whoami", whoami)]:
         app.add_handler(CommandHandler(command, handler))
     app.add_handler(MessageHandler(filters.UpdateType.MESSAGE & filters.TEXT & ~filters.COMMAND, text_message))
     app.add_handler(MessageHandler(filters.COMMAND, unknown))

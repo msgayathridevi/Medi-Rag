@@ -1,6 +1,6 @@
 import pytest
 
-from medirag import guards, store, verify
+from medirag import emr, guards, store, verify
 from medirag.retriever import cut_at_elbow
 
 CHUNKS = [store.Chunk(1, "m.md", "Common Medicines", "Cetirizine",
@@ -89,3 +89,27 @@ def test_sync_only_embeds_what_changed(tmp_path):
     assert embedded == ["T - B\nchanged"]
     for table in ("chunks", "chunks_fts", "chunks_vec", "chunk_hashes"):
         assert conn.execute(f"SELECT count(*) FROM {table}").fetchone() == (2,)
+
+
+def test_records_need_permission():
+    assert emr.lookup("allergies of MRN1001", ["MRN1001"], allowed=False)["status"] == "denied"
+
+
+def test_record_answer_contains_only_that_patient():
+    result = emr.lookup("summary of MRN1002", ["MRN1002"], allowed=True)
+    assert result["status"] == "answered" and "MRN1002" in result["answer"]
+    assert set(emr.MRN.findall(result["answer"])) == {"1002"}
+
+
+@pytest.mark.parametrize("question,mrns", [
+    ("allergies of MRN9999", ["MRN9999"]),
+    ("should MRN1001 take amoxicillin?", ["MRN1001"]),
+    ("medications of both", ["MRN1001", "MRN1002"]),
+])
+def test_record_questions_it_must_refuse(question, mrns):
+    assert emr.lookup(question, mrns, allowed=True)["status"] == "abstained"
+
+
+def test_follow_up_uses_the_previous_patient_only_when_referred_to():
+    assert emr.find_mrns("what are their allergies?", "labs for MRN1001") == ["MRN1001"]
+    assert emr.find_mrns("what are the symptoms of gout?", "labs for MRN1001") == []

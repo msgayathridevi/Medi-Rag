@@ -4,7 +4,7 @@ from typing import TypedDict
 
 from langgraph.graph import END, StateGraph
 
-from medirag import config, guards, llm, retriever, verify
+from medirag import config, emr, guards, llm, retriever, verify
 
 DISCLAIMER = "General information only, not medical advice. Check with a doctor or pharmacist."
 ABSTAIN = ("I couldn't find a reliable answer to that in my medical documents, so I won't guess. "
@@ -13,12 +13,14 @@ ABSTAIN = ("I couldn't find a reliable answer to that in my medical documents, s
 
 class State(TypedDict, total=False):
     question: str
+    mode: str         # "generate" (LLM + checks) or "extract" (no LLM)
+    records: bool     # may this user see patient records?
     previous: str     # previous question from this chat, for follow-ups
     query: str
     hits: list
     claims: list
     rejected: int
-    status: str       # answered | abstained | emergency | crisis
+    status: str       # answered | abstained | denied | emergency | crisis
     answer: str
     citations: list   # [{n, doc, title, section, quotes}]
 
@@ -27,7 +29,18 @@ def screen_node(state: State) -> State:
     blocked = guards.screen(state["question"])
     if blocked:
         return {"status": blocked[0], "answer": blocked[1], "citations": []}
+    mrns = emr.find_mrns(state["question"], state.get("previous", ""))
+    if mrns:  # patient records never go through search or the LLM
+        return emr.lookup(state["question"], mrns, state.get("records", False))
     return {"query": state["question"]}
+
+
+def extract_node(state: State) -> State:
+    """Quote the best section as it stands: no generation, so nothing can be made up."""
+    chunk, score = state["hits"][0]
+    if score < config.MIN_EXTRACT_SCORE:
+        return {"claims": []}
+    return {"claims": [{"source": 1, "quote": chunk.text, "statement": chunk.text}]}
 
 
 def rewrite_node(state: State) -> State:
@@ -73,24 +86,29 @@ def respond_node(state: State) -> State:
 
 def relevant(state: State) -> str:
     hits = state["hits"]
-    return "generate" if hits and hits[0][1] >= config.MIN_RERANK_SCORE else "respond"
+    if not hits or hits[0][1] < config.MIN_RERANK_SCORE:
+        return "respond"
+    return "extract" if state.get("mode") == "extract" else "generate"
 
 
 @lru_cache(maxsize=1)
 def build():
     g = StateGraph(State)
     for name, node in [("screen", screen_node), ("rewrite", rewrite_node), ("retrieve", retrieve_node),
-                       ("generate", generate_node), ("verify", verify_node), ("respond", respond_node)]:
+                       ("generate", generate_node), ("extract", extract_node),
+                       ("verify", verify_node), ("respond", respond_node)]:
         g.add_node(name, node)
     g.set_entry_point("screen")
     g.add_conditional_edges("screen", lambda s: END if s.get("status") else "rewrite", [END, "rewrite"])
     g.add_edge("rewrite", "retrieve")
-    g.add_conditional_edges("retrieve", relevant, ["generate", "respond"])
+    g.add_conditional_edges("retrieve", relevant, ["generate", "extract", "respond"])
+    g.add_edge("extract", "respond")
     g.add_edge("generate", "verify")
     g.add_edge("verify", "respond")
     g.add_edge("respond", END)
     return g.compile()
 
 
-def ask(question: str, previous: str = "") -> State:
-    return build().invoke({"question": question, "previous": previous})
+def ask(question: str, previous: str = "", records: bool = False, mode: str = None) -> State:
+    return build().invoke({"question": question, "previous": previous, "records": records,
+                           "mode": mode or config.ANSWER_MODE})

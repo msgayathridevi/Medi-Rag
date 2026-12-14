@@ -25,4 +25,11 @@ MAX_TOP_K = 6         # most chunks given to the LLM
 MIN_RERANK_SCORE = -6.0
 # Minimum probability that the cited text entails a generated statement.
 MIN_ENTAILMENT = 0.5
+# "generate": the LLM writes checked claims. "extract": quote the best section, no LLM.
+ANSWER_MODE = "generate"
+MIN_EXTRACT_SCORE = 0.0  # reranker logit needed before a section is quoted directly
+
+# Telegram user IDs allowed to read patient records (comma-separated, set in .env).
+RECORD_USERS = {int(i) for i in os.getenv("RECORD_USERS", "").split(",") if i.strip().isdigit()}
+
 EMERGENCY_NUMBER = os.getenv("EMERGENCY_NUMBER", "your local emergency number (108)")

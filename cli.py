@@ -11,6 +11,6 @@ if __name__ == "__main__":
         if question.lower() == "exit":
             break
         if question:
-            result = ask(question, previous)
+            result = ask(question, previous, records=True)
             previous = result.get("query", previous)
             print("\n" + result["answer"])

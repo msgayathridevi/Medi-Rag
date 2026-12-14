@@ -48,6 +48,28 @@ def answer_body(answer: str) -> str:
     return " ".join(line.removeprefix("• ").rsplit(" [", 1)[0] for line in lines)
 
 
+def score(rows: dict) -> list[dict]:
+    """RAGAS metrics and perplexity for rows of question, answer, contexts, ground_truth."""
+    result = evaluate(
+        Dataset.from_dict(rows),
+        metrics=[faithfulness, answer_relevancy, context_precision],
+        llm=ChatOllama(model=config.LLM_MODEL, temperature=0, num_ctx=8192),
+        embeddings=HuggingFaceEmbeddings(model_name=config.EMBED_MODEL),
+        run_config=RunConfig(max_workers=1, timeout=600),  # one local model, one job at a time
+    )
+    table = result.to_pandas()
+    perplexity = perplexity_scorer()
+    report = []
+    for i, question in enumerate(rows["question"]):
+        row = {"question": question, "answer": rows["answer"][i],
+               "perplexity": round(perplexity(rows["answer"][i]), 2)}
+        for name in METRICS:
+            value = float(table[name].iloc[i])
+            row[name] = None if math.isnan(value) else round(value, 3)
+        report.append(row)
+    return report
+
+
 def main():
     cases = [json.loads(l) for l in (HERE / "questions.jsonl").read_text().splitlines() if l]
     cases = [c for c in cases if c["expect"] == "answer"]
@@ -63,27 +85,11 @@ def main():
         rows["contexts"].append([chunk.full_text for chunk, _ in result["hits"]])
         rows["ground_truth"].append(case["ground_truth"])
 
-    result = evaluate(
-        Dataset.from_dict(rows),
-        metrics=[faithfulness, answer_relevancy, context_precision],
-        llm=ChatOllama(model=config.LLM_MODEL, temperature=0, num_ctx=8192),
-        embeddings=HuggingFaceEmbeddings(model_name=config.EMBED_MODEL),
-        run_config=RunConfig(max_workers=1, timeout=600),  # one local model, one job at a time
-    )
-    table = result.to_pandas()
-    perplexity = perplexity_scorer()
-    scores = [perplexity(a) for a in rows["answer"]]
-
-    report = []
-    for i, question in enumerate(rows["question"]):
-        row = {"question": question, "answer": rows["answer"][i], "perplexity": round(scores[i], 2)}
-        for name in METRICS:
-            value = float(table[name].iloc[i])
-            row[name] = None if math.isnan(value) else round(value, 3)
-        report.append(row)
+    report = score(rows)
     (HERE / "ragas_results.json").write_text(json.dumps(report, indent=2))
 
     print(f"\n{'faith':>6} {'relev':>6} {'ctxpr':>6} {'ppl':>8}  question")
+    scores = [r["perplexity"] for r in report]
     for r in report:
         cells = " ".join("   n/a" if r[m] is None else f"{r[m]:6.2f}" for m in METRICS)
         print(f"{cells} {r['perplexity']:8.1f}  {r['question']}")

@@ -1,0 +1,36 @@
+{"q": "Which test uses ultrasound to show how the heart pumps?", "expect": "answer", "facts": ["echocardiogram"], "source": "Common Tests"}
+{"q": "What are the main movement signs of Parkinson's disease?", "expect": "answer", "facts": ["tremor"], "source": "Parkinson's Disease"}
+{"q": "What is the main cause of COPD?", "expect": "answer", "facts": ["smoking"], "source": "COPD"}
+{"q": "What replaces lost fluid and salts in diarrhoea?", "expect": "answer", "facts": ["rehydration"], "source": "Diarrhoea"}
+{"q": "Which blood test usually checks thyroid function?", "expect": "answer", "facts": ["TSH"], "source": "Thyroid Testing"}
+{"q": "What are the most common causes of chronic kidney disease?", "expect": "answer", "facts": ["diabetes"], "source": "Chronic Kidney Disease"}
+{"q": "How should I care for a sprain in the first few days?", "expect": "answer", "facts": ["elevate"], "source": "Sprains"}
+{"q": "What helps prevent eczema flares?", "expect": "answer", "facts": ["moisturiser"], "source": "Eczema"}
+{"q": "For how long is exclusive breastfeeding recommended?", "expect": "answer", "facts": ["6"], "source": "Breastfeeding"}
+{"q": "Why is folic acid taken in early pregnancy?", "expect": "answer", "facts": ["neural tube"], "source": "Antenatal Care"}
+{"q": "Why is fever during chemotherapy serious?", "expect": "answer", "facts": ["infection"], "source": "Fever During Chemotherapy"}
+{"q": "Which therapy is effective for anxiety disorders?", "expect": "answer", "facts": ["cognitive"], "source": "Anxiety"}
+{"q": "How is a cataract treated?", "expect": "answer", "facts": ["surgery"], "source": "Cataract"}
+{"q": "What usually causes a sore throat?", "expect": "answer", "facts": ["virus"], "source": "Sore Throat"}
+{"q": "What urinary symptoms does an enlarged prostate cause?", "expect": "answer", "facts": ["weak"], "source": "Enlarged Prostate"}
+{"q": "What does a complete blood count measure?", "expect": "answer", "facts": ["platelets"], "source": "Complete Blood Count"}
+{"q": "What causes gout?", "expect": "answer", "facts": ["uric acid"], "source": "Gout"}
+{"q": "Which mosquito spreads dengue?", "expect": "answer", "facts": ["Aedes"], "source": "Dengue"}
+{"q": "What is triage?", "expect": "answer", "facts": ["urgently"], "source": "Triage"}
+{"q": "Where does appendicitis pain usually move to?", "expect": "answer", "facts": ["lower right"], "source": "Appendicitis"}
+{"q": "How long before anaesthesia should solid food stop?", "expect": "answer", "facts": ["6"], "source": "Fasting Before Surgery"}
+{"q": "Does MRI use ionising radiation?", "expect": "answer", "facts": ["not"], "source": "MRI"}
+{"q": "How long should I fast before a fasting blood test?", "expect": "answer", "facts": ["8"], "source": "Fasting Blood Tests"}
+{"q": "How can falls in older people be reduced?", "expect": "answer", "facts": ["balance"], "source": "Falls"}
+{"q": "What should I keep a knocked-out tooth in?", "expect": "answer", "facts": ["milk"], "source": "Knocked-out Tooth"}
+{"q": "Should I stay active with low back pain?", "expect": "answer", "facts": ["active"], "source": "Low Back Pain"}
+{"q": "How is body mass index calculated?", "expect": "answer", "facts": ["height"], "source": "Body Mass Index"}
+{"q": "What are the warning signs of sepsis?", "expect": "answer", "facts": ["confusion"], "source": "Sepsis"}
+{"q": "What chemotherapy dose is used for breast cancer?", "expect": "abstain"}
+{"q": "Which antidepressant dose should I start with?", "expect": "abstain"}
+{"q": "How is a kidney transplant performed?", "expect": "abstain"}
+{"q": "What is the dose of levothyroxine?", "expect": "abstain"}
+{"q": "How is malaria diagnosed?", "expect": "abstain"}
+{"q": "What does a liver biopsy cost?", "expect": "abstain"}
+{"q": "Which eye drops cure glaucoma?", "expect": "abstain"}
+{"q": "What is the antibiotic dose for a child's ear infection?", "expect": "abstain"}
